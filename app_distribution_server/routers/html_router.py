@@ -1,3 +1,5 @@
+import random
+
 from fastapi import APIRouter, Request, Response
 from fastapi import HTTPException as FastApiHTTPException
 from fastapi.responses import HTMLResponse
@@ -10,6 +12,7 @@ from app_distribution_server.build_info import (
 from app_distribution_server.config import (
     APP_TITLE,
     LOGO_URL,
+    QR_IMAGE_URLS,
     get_absolute_url,
 )
 from app_distribution_server.harmony import get_install_url
@@ -58,6 +61,9 @@ async def render_get_item_installation_page(
             "build_info": build_info,
             "install_url": install_url,
             "qr_code_svg": get_qr_code_svg(qr_url),
+            "qr_url": qr_url,
+            "qr_image_url": random.choice(QR_IMAGE_URLS) if QR_IMAGE_URLS else "",  # noqa: S311
+            "qr_script_url": get_absolute_url("/static/qr-code-styling.js"),
             "logo_url": LOGO_URL,
         },
     )

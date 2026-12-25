@@ -21,6 +21,13 @@ _raw_logo_url = os.getenv("LOGO_URL", "/static/logo.svg")
 LOGO_URL: str | None = None if _raw_logo_url.lower() in ["", "0", "false"] else _raw_logo_url
 
 
+# Images to put in the middle of the QR code, comma separated; one is picked per page
+# view. Same-origin URLs (or CORS-enabled ones). Defaults to the logo.
+QR_IMAGE_URLS: list[str] = [
+    url.strip() for url in os.getenv("QR_IMAGE_URLS", "").split(",") if url.strip()
+] or ([LOGO_URL] if LOGO_URL else [])
+
+
 def get_absolute_url(path: str) -> str:
     if not path.startswith("/"):
         path = f"/{path}"

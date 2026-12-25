@@ -72,6 +72,12 @@ manifest signed with the app's release key, and `icon_file`. The server fills in
 download URLs, which the signature does not cover. `APP_BASE_URL` must be HTTPS on a
 domain name, and storage must be local (`osfs`) so downloads support `HEAD` and `Range`.
 
+## Styled QR code
+
+The install page draws its QR code with [qr-code-styling](https://github.com/kozakdenys/qr-code-styling)
+(MIT, vendored in `static/`). Set `QR_IMAGE_URLS` to a comma-separated list of images to show a
+random one in the middle; the default is `LOGO_URL`.
+
 ## Configuration
 
 - `UPLOADS_SECRET_AUTH_TOKEN`: Token used to upload builds. **Don't forget to change it!**
