@@ -1,4 +1,5 @@
 import io
+import json
 import os
 import plistlib
 import re
@@ -20,12 +21,14 @@ from app_distribution_server.logger import logger
 class Platform(str, Enum):
     ios = "ios"
     android = "android"
+    harmony = "harmony"
 
     @property
     def display_name(self):
         match = {
             self.ios: "iOS",
             self.android: "Android",
+            self.harmony: "HarmonyOS",
         }
         return match[self]
 
@@ -34,6 +37,7 @@ class Platform(str, Enum):
         match = {
             self.ios: "app.ipa",
             self.android: "app.apk",
+            self.harmony: "app.hap",
         }
         return match[self]
 
@@ -142,9 +146,34 @@ def get_build_info_from_apk(
         shutil.rmtree(tempdir)
 
 
+def get_build_info_from_hap(
+    upload_id: str,
+    hap_file: BytesIO,
+    manifest: dict,
+) -> BuildInfo:
+    try:
+        with zipfile.ZipFile(hap_file, "r") as hap:
+            app = json.loads(hap.read("module.json"))["app"]
+
+        return BuildInfo(
+            upload_id=upload_id,
+            platform=Platform.harmony,
+            # The HAP only holds a resource reference for its name; the manifest has the text.
+            app_title=manifest["app"]["label"],
+            bundle_id=app["bundleName"],
+            bundle_version=app["versionName"],
+            created_at=datetime.now(timezone.utc),
+            file_size=hap_file.getbuffer().nbytes,
+        )
+    except (zipfile.BadZipFile, KeyError, TypeError, ValueError) as error:
+        logger.error(f"Failed to read HAP: {error!r}")
+        raise InvalidFileTypeError() from error
+
+
 def get_build_info(
     platform: Platform,
     app_file_content: bytes,
+    manifest: dict | None = None,
 ):
     upload_id = str(uuid4())
 
@@ -157,6 +186,9 @@ def get_build_info(
             upload_id,
             file_contents_stream,
         )
+
+    if platform == Platform.harmony:
+        return get_build_info_from_hap(upload_id, file_contents_stream, manifest)
 
     return get_build_info_from_apk(
         upload_id,

@@ -65,6 +65,13 @@ or migrate the missing data from the older uploads. However, one exception is th
 which was not stored in v1 uploads. As a result, the creation time will not be displayed for files
 uploaded prior to v2.
 
+## HarmonyOS (`.hap`)
+
+For 指定设备发布 (internaltesting) builds. `.hap` uploads also need `manifest_file`, a
+manifest signed with the app's release key, and `icon_file`. The server fills in the
+download URLs, which the signature does not cover. `APP_BASE_URL` must be HTTPS on a
+domain name, and storage must be local (`osfs`) so downloads support `HEAD` and `Range`.
+
 ## Configuration
 
 - `UPLOADS_SECRET_AUTH_TOKEN`: Token used to upload builds. **Don't forget to change it!**

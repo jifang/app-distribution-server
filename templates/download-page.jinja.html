@@ -16,9 +16,19 @@
       </div>
 
       <div class="install">
-        <a href="{{install_url}}">Install</a>
+        {% if build_info.platform.value == "harmony" %}
+          {# Huawei requires the store:// link to be opened from a tap. #}
+          <a href="#" data-url="{{install_url}}"
+             onclick="window.open(this.dataset.url, '_parent'); return false;">Install</a>
+        {% else %}
+          <a href="{{install_url}}">Install</a>
+        {% endif %}
       </div>
     </div>
+
+    {% if build_info.platform.value == "harmony" %}
+      <pre>请用华为浏览器打开本页后点 Install。仅限已登记 UDID 的设备，需开启开发者模式。</pre>
+    {% endif %}
 
     {% if logo_url %}
       <div class="logo">

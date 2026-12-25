@@ -18,8 +18,11 @@ from app_distribution_server.errors import (
     NotFoundError,
     UnauthorizedError,
 )
+from app_distribution_server.harmony import parse_signed_manifest
 from app_distribution_server.logger import logger
 from app_distribution_server.storage import (
+    HARMONY_ICON_FILE_NAME,
+    HARMONY_MANIFEST_FILE_NAME,
     delete_upload,
     get_latest_upload_id_by_bundle_id,
     get_upload_asserted_platform,
@@ -45,6 +48,8 @@ router = APIRouter(
 
 def _upload_app(
     app_file: UploadFile,
+    manifest_file: UploadFile | None = None,
+    icon_file: UploadFile | None = None,
 ) -> BuildInfo:
     platform: Platform
 
@@ -57,17 +62,30 @@ def _upload_app(
     elif app_file.filename.endswith(".apk"):
         platform = Platform.android
 
+    elif app_file.filename.endswith(".hap") and manifest_file and icon_file:
+        platform = Platform.harmony
+
     else:
         raise InvalidFileTypeError()
 
     app_file_content = app_file.file.read()
 
-    build_info = get_build_info(platform, app_file_content)
+    manifest = None
+    extra_files = {}
+    if platform == Platform.harmony:
+        manifest_content = manifest_file.file.read()
+        manifest = parse_signed_manifest(manifest_content, app_file_content)
+        extra_files = {
+            HARMONY_MANIFEST_FILE_NAME: manifest_content,
+            HARMONY_ICON_FILE_NAME: icon_file.file.read(),
+        }
+
+    build_info = get_build_info(platform, app_file_content, manifest)
     upload_id = build_info.upload_id
 
     logger.debug(f"Starting upload of {upload_id!r}")
 
-    save_upload(build_info, app_file_content)
+    save_upload(build_info, app_file_content, extra_files)
 
     logger.info(f"Successfully uploaded {build_info.bundle_id!r} ({upload_id!r})")
 
@@ -83,16 +101,18 @@ _upload_route_kwargs = {
             "description": UnauthorizedError.ERROR_MESSAGE,
         },
     },
-    "summary": "Upload an iOS/Android app Build",
+    "summary": "Upload an iOS/Android/HarmonyOS app Build",
     "description": "On swagger UI authenticate in the upper right corner ('Authorize' button).",
 }
 
 
 @router.post("/upload", **_upload_route_kwargs)
 def _plaintext_post_upload(
-    app_file: UploadFile = File(description="An `.ipa` or `.apk` build"),
+    app_file: UploadFile = File(description="An `.ipa`, `.apk` or `.hap` build"),
+    manifest_file: UploadFile | None = File(None, description="`.hap` only: signed manifest"),
+    icon_file: UploadFile | None = File(None, description="`.hap` only: PNG icon"),
 ) -> PlainTextResponse:
-    build_info = _upload_app(app_file)
+    build_info = _upload_app(app_file, manifest_file, icon_file)
 
     return PlainTextResponse(
         content=get_absolute_url(f"/get/{build_info.upload_id}"),
@@ -101,9 +121,11 @@ def _plaintext_post_upload(
 
 @router.post("/api/upload", **_upload_route_kwargs)
 def _json_api_post_upload(
-    app_file: UploadFile = File(description="An `.ipa` or `.apk` build"),
+    app_file: UploadFile = File(description="An `.ipa`, `.apk` or `.hap` build"),
+    manifest_file: UploadFile | None = File(None, description="`.hap` only: signed manifest"),
+    icon_file: UploadFile | None = File(None, description="`.hap` only: PNG icon"),
 ) -> BuildInfo:
-    return _upload_app(app_file)
+    return _upload_app(app_file, manifest_file, icon_file)
 
 
 async def _api_delete_app_upload(

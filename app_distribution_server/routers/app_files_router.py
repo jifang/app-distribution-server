@@ -1,7 +1,8 @@
+import json
 from typing import Literal
 
 from fastapi import APIRouter, Request, Response
-from fastapi.responses import HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 
 from app_distribution_server.build_info import (
@@ -10,10 +11,15 @@ from app_distribution_server.build_info import (
 from app_distribution_server.config import (
     get_absolute_url,
 )
+from app_distribution_server.harmony import with_urls
 from app_distribution_server.storage import (
+    HARMONY_ICON_FILE_NAME,
+    HARMONY_MANIFEST_FILE_NAME,
     get_upload_asserted_platform,
+    get_upload_system_path,
     load_app_file,
     load_build_info,
+    load_upload_file,
 )
 
 router = APIRouter(tags=["App files"])
@@ -46,6 +52,36 @@ async def get_item_plist(
             "bundle_id": build_info.bundle_id,
             "bundle_version": build_info.bundle_version,
         },
+    )
+
+
+# The HarmonyOS installer asks for sizes with HEAD and downloads in ranges. These
+# routes come before app.{file_type}, which would otherwise reject "hap".
+@router.api_route("/get/{upload_id}/manifest.json5", methods=["GET", "HEAD"])
+async def get_harmony_manifest(upload_id: str) -> JSONResponse:
+    get_upload_asserted_platform(upload_id, expected_platform=Platform.harmony)
+    manifest = json.loads(load_upload_file(upload_id, HARMONY_MANIFEST_FILE_NAME))
+
+    return JSONResponse(with_urls(manifest, upload_id))
+
+
+@router.api_route("/get/{upload_id}/app.hap", methods=["GET", "HEAD"])
+async def get_harmony_app(upload_id: str) -> FileResponse:
+    get_upload_asserted_platform(upload_id, expected_platform=Platform.harmony)
+
+    return FileResponse(
+        get_upload_system_path(upload_id, Platform.harmony.app_file_name),
+        media_type="application/octet-stream",
+    )
+
+
+@router.api_route("/get/{upload_id}/icon.png", methods=["GET", "HEAD"])
+async def get_harmony_icon(upload_id: str) -> FileResponse:
+    get_upload_asserted_platform(upload_id, expected_platform=Platform.harmony)
+
+    return FileResponse(
+        get_upload_system_path(upload_id, HARMONY_ICON_FILE_NAME),
+        media_type="image/png",
     )
 
 

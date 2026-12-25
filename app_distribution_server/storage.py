@@ -10,6 +10,8 @@ from app_distribution_server.logger import logger
 PLIST_FILE_NAME = "info.plist"
 BUILD_INFO_JSON_FILE_NAME = "build_info.json"
 LEGACY_BUILD_INFO_JSON_FILE_NAME = "app_info.json"
+HARMONY_MANIFEST_FILE_NAME = "manifest.json5"
+HARMONY_ICON_FILE_NAME = "icon.png"
 INDEXES_DIRECTORY = "_indexes"
 
 
@@ -20,8 +22,14 @@ def create_parent_directories(upload_id: str):
     filesystem.makedirs(upload_id, recreate=True)
 
 
-def save_upload(build_info: BuildInfo, app_file_content: bytes):
+def save_upload(
+    build_info: BuildInfo,
+    app_file_content: bytes,
+    extra_files: dict[str, bytes] | None = None,
+):
     create_parent_directories(build_info.upload_id)
+    for file_name, content in (extra_files or {}).items():
+        filesystem.writebytes(path.join(build_info.upload_id, file_name), content)
     save_build_info(build_info)
     save_app_file(build_info, app_file_content)
     set_latest_build(build_info)
@@ -124,6 +132,15 @@ def load_app_file(
 ) -> bytes:
     with filesystem.open(get_app_file_path(build_info), "rb") as app_file:
         return app_file.read()
+
+
+def load_upload_file(upload_id: str, file_name: str) -> bytes:
+    return filesystem.readbytes(path.join(upload_id, file_name))
+
+
+def get_upload_system_path(upload_id: str, file_name: str) -> str:
+    """Local path, for responses that need HEAD and Range (local storage only)."""
+    return filesystem.getsyspath(path.join(upload_id, file_name))
 
 
 def delete_upload(upload_id: str):

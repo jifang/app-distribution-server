@@ -12,6 +12,7 @@ from app_distribution_server.config import (
     LOGO_URL,
     get_absolute_url,
 )
+from app_distribution_server.harmony import get_install_url
 from app_distribution_server.qrcode import get_qr_code_svg
 from app_distribution_server.storage import (
     get_upload_asserted_platform,
@@ -37,8 +38,15 @@ async def render_get_item_installation_page(
     if platform == Platform.ios:
         plist_url = get_absolute_url(f"/get/{upload_id}/app.plist")
         install_url = f"itms-services://?action=download-manifest&url={plist_url}"
+    elif platform == Platform.harmony:
+        install_url = get_install_url(upload_id)
     else:
         install_url = get_absolute_url(f"/get/{upload_id}/app.apk")
+
+    # A scanner cannot open store://; the HarmonyOS QR leads to this page instead.
+    qr_url = install_url
+    if platform == Platform.harmony:
+        qr_url = get_absolute_url(f"/get/{upload_id}")
 
     build_info = load_build_info(upload_id)
 
@@ -49,7 +57,7 @@ async def render_get_item_installation_page(
             "page_title": f"{build_info.app_title} @{build_info.bundle_version} - {APP_TITLE}",
             "build_info": build_info,
             "install_url": install_url,
-            "qr_code_svg": get_qr_code_svg(install_url),
+            "qr_code_svg": get_qr_code_svg(qr_url),
             "logo_url": LOGO_URL,
         },
     )
