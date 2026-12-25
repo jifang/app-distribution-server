@@ -1,4 +1,5 @@
 import os
+import re
 
 from app_distribution_server.logger import logger
 
@@ -26,6 +27,15 @@ LOGO_URL: str | None = None if _raw_logo_url.lower() in ["", "0", "false"] else 
 QR_IMAGE_URLS: list[str] = [
     url.strip() for url in os.getenv("QR_IMAGE_URLS", "").split(",") if url.strip()
 ] or ([LOGO_URL] if LOGO_URL else [])
+
+
+# Colors for the QR code and the Install button, to match the app icon: hex values from
+# top left to bottom right, comma separated. Keep them dark enough to scan on white.
+THEME_COLORS: list[str] = [
+    color.strip()
+    for color in os.getenv("THEME_COLORS", "").split(",")
+    if re.fullmatch(r"#[0-9a-fA-F]{6}", color.strip())
+]
 
 
 def get_absolute_url(path: str) -> str:

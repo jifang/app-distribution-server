@@ -76,7 +76,8 @@ domain name, and storage must be local (`osfs`) so downloads support `HEAD` and 
 
 The install page draws its QR code with [qr-code-styling](https://github.com/kozakdenys/qr-code-styling)
 (MIT, vendored in `static/`). Set `QR_IMAGE_URLS` to a comma-separated list of images to show a
-random one in the middle; the default is `LOGO_URL`.
+random one in the middle; the default is `LOGO_URL`. `THEME_COLORS` (for example
+`#6600ff,#cc5200`) colors the code and the Install button.
 
 ## Configuration
 

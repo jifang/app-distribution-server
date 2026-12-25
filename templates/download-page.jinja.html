@@ -1,6 +1,13 @@
 {% extends "base.jinja.html" %}
 
 {% block content %}
+  {% if theme_colors %}
+    <style>
+      .install > a {
+        background: linear-gradient(135deg, {{ theme_colors | join(", ") }}{% if theme_colors | length == 1 %}, {{ theme_colors[0] }}{% endif %});
+      }
+    </style>
+  {% endif %}
   <main>
     <h1>{{ build_info.app_title }}</h1>
     <pre>{{ build_info.platform.display_name }}</pre>
@@ -12,7 +19,8 @@
 
     <div class="card">
       {# The plain SVG stays if the styled code cannot be drawn. #}
-      <div class="qr" data-url="{{ qr_url }}" data-image="{{ qr_image_url }}">
+      <div class="qr" data-url="{{ qr_url }}" data-image="{{ qr_image_url }}"
+           data-colors="{{ theme_colors | join(',') }}">
         {{qr_code_svg|safe}}
       </div>
 
@@ -36,15 +44,17 @@
       (function () {
         var box = document.querySelector(".qr");
         if (!window.QRCodeStyling) return;
-        var blue = "#0033cc", light = "#0099ff";
+        var colors = box.dataset.colors ? box.dataset.colors.split(",") : ["#0099ff", "#0033cc"];
+        if (colors.length === 1) colors.push(colors[0]);
+        var first = colors[0], last = colors[colors.length - 1];
         var code = new QRCodeStyling({
           width: 280, height: 280, margin: 4, data: box.dataset.url, image: box.dataset.image || undefined,
           qrOptions: { errorCorrectionLevel: "H" },
           dotsOptions: { type: "rounded", gradient: { type: "linear", rotation: 0.8,
-            colorStops: [{ offset: 0, color: light }, { offset: 1, color: blue }] } },
+            colorStops: colors.map(function (color, i) { return { offset: i / (colors.length - 1), color: color }; }) } },
           // "extra-rounded" corners and a larger image stop some decoders reading it.
-          cornersSquareOptions: { type: "rounded", color: blue },
-          cornersDotOptions: { type: "dot", color: light },
+          cornersSquareOptions: { type: "rounded", color: first },
+          cornersDotOptions: { type: "dot", color: last },
           backgroundOptions: { color: "#ffffff" },
           imageOptions: { margin: 6, imageSize: 0.2 }
         });

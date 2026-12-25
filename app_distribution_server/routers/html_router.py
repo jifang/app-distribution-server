@@ -13,6 +13,7 @@ from app_distribution_server.config import (
     APP_TITLE,
     LOGO_URL,
     QR_IMAGE_URLS,
+    THEME_COLORS,
     get_absolute_url,
 )
 from app_distribution_server.harmony import get_install_url
@@ -65,6 +66,7 @@ async def render_get_item_installation_page(
             "qr_image_url": random.choice(QR_IMAGE_URLS) if QR_IMAGE_URLS else "",  # noqa: S311
             "qr_script_url": get_absolute_url("/static/qr-code-styling.js"),
             "logo_url": LOGO_URL,
+            "theme_colors": THEME_COLORS,
         },
     )
 
